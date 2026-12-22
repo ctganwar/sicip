@@ -26,6 +26,7 @@
         #loading {
             font-size: 20px;
             color: #333;
+            line-height: 1.7;
         }
         #offline {
             display: none;
@@ -59,29 +60,45 @@
     </div>
     <div id="offline">
         <h2>⚠️ সার্ভার বন্ধ আছে</h2>
+        <h3>"শুধু ফেনী কারিগরি প্রশিক্ষণ কেন্দ্রের উত্তীর্ণ প্রশিক্ষণার্থীরা সনদ উত্তোলন করতে পারবে।"</h3>
         <p>
-            <h3>"শুধু ফেনী কারিগরি প্রশিক্ষণ কেন্দ্রের উত্তীর্ণ প্রশিক্ষণার্থীরা সনদ উত্তোলন করতে পারবে।"</h>
             <b>SICIP Certificate Server বর্তমানে চালু নেই
-            অথবা সার্ভারে সংযোগ করা যাচ্ছে না।
-            <h3>অথবা বিদ্যুৎ সংযোগ সংক্রান্ত সমস্যা জনিত কারণে সার্ভারে সংযোগ করা যাচ্ছে না</h3>
-            </b>
-            <h2>অনলাইন আবেদন ফরম পূরণ করার সময় সার্ভারটি সকাল ৭:০০টা হতে রাত ১২:৩০টা পর্যন্ত খোলা থাকবে।</h2>
+            অথবা সার্ভারে সংযোগ করা যাচ্ছে না।</b>
         </p>
+        <h3>অথবা বিদ্যুৎ সংযোগ সংক্রান্ত সমস্যা জনিত কারণে সার্ভারে সংযোগ করা যাচ্ছে না</h3>
+        <h2>অনলাইন আবেদন ফরম পূরণ করার সময় সার্ভারটি সকাল ৭:০০টা হতে রাত ১২:৩০টা পর্যন্ত খোলা থাকবে।</h2>
         <button onclick="checkServer()">
             🔄 আবার চেষ্টা করুন
         </button>
     </div>
 </div>
 <script>
+// ডেস্কটপ সার্ভার (Tailscale Funnel)
 const SERVER = "https://anwar.tail6ab506.ts.net:8443/";
+
+// Funnel বন্ধ থাকলে Google Apps Script কপি চলবে।
+// এখানে আপনার GAS deploy লিংক বসান, যেমন:
+// const GAS_URL = "https://script.google.com/macros/s/AKfyc.../exec";
+// মূল লিংকটাই আবেদন ফর্ম — শেষে কিছু যোগ করতে হবে না।
+const GAS_URL = "https://script.google.com/macros/s/AKfycbzyN5bl1FYCMYnYYy-tyDsve321mDIobZeS-MoChO6Aa3R7BxS6pmW7nujveOUujMeTEQ/exec";
+
 const HEALTH_URL = SERVER + "health";
+
+// GitHub লিংকের সাথে কোনো ?... থাকলে সেটা গন্তব্যেও পাঠানো হবে
+function withQuery(url) {
+    const qs = window.location.search;
+    if (!qs) return url;
+    return url + (url.includes("?") ? "&" + qs.slice(1) : qs);
+}
+
 async function checkServer() {
     const loading = document.getElementById("loading");
     const offline = document.getElementById("offline");
+    loading.textContent = "⏳ সার্ভারের সাথে সংযোগ করা হচ্ছে...";
     loading.style.display = "block";
     offline.style.display = "none";
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
+    const timeout = setTimeout(() => controller.abort(), 5000);
     try {
         const response = await fetch(HEALTH_URL, {
             cache: "no-store",
@@ -95,11 +112,17 @@ async function checkServer() {
             throw new Error("Health check failed");
         }
         // সার্ভার সচল হলে মূল সার্টিফিকেট পেজে যাবে
-        window.location.replace(SERVER);
+        window.location.replace(withQuery(SERVER));
     } catch (error) {
         console.error("SICIP server check failed:", error);
-        loading.style.display = "none";
-        offline.style.display = "block";
+        if (GAS_URL.startsWith("https://script.google.com/")) {
+            // Funnel বন্ধ — Google Apps Script কপিতে পাঠানো হচ্ছে
+            loading.textContent = "মূল সার্ভার বন্ধ আছে। বিকল্প সার্ভারে নেওয়া হচ্ছে...";
+            setTimeout(() => window.location.replace(withQuery(GAS_URL)), 1200);
+        } else {
+            loading.style.display = "none";
+            offline.style.display = "block";
+        }
     } finally {
         clearTimeout(timeout);
     }
