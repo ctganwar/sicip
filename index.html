@@ -96,6 +96,16 @@ function desktopTarget() {
     return withQuery(SERVER);
 }
 
+// অ্যাডমিন প্যানেল: ?page=admin থাকলে সরাসরি GAS অ্যাডমিন প্যানেল।
+// ডেস্কটপের অ্যাডমিন প্যানেল শুধু Tailnet-এ খোলে, Funnel দিয়ে আসে না —
+// তাই মূল সার্ভার চালু থাকলেও অ্যাডমিনের বিকল্প GAS-ই।
+if (new URLSearchParams(window.location.search).get("page") === "admin"
+        && GAS_URL.startsWith("https://script.google.com/")) {
+    document.getElementById("loading").textContent =
+        "বিকল্প সার্ভারের অ্যাডমিন প্যানেলে নেওয়া হচ্ছে...";
+    window.location.replace(withQuery(GAS_URL));
+}
+
 async function checkServer() {
     const loading = document.getElementById("loading");
     const offline = document.getElementById("offline");
@@ -132,7 +142,9 @@ async function checkServer() {
         clearTimeout(timeout);
     }
 }
-checkServer();
+if (new URLSearchParams(window.location.search).get("page") !== "admin") {
+    checkServer();
+}
 </script>
 </body>
 </html>
