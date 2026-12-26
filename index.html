@@ -88,6 +88,14 @@ function withQuery(url) {
     return url + (url.includes("?") ? "&" + qs.slice(1) : qs);
 }
 
+// ইউজার প্যানেল: ?page=user থাকলে ডেস্কটপে /user, GAS-এ ?page=user
+// (ডেস্কটপের মূল পাতা আবেদন ফর্ম, সেখানে ?page=user কাজ করে না)
+function desktopTarget() {
+    const page = new URLSearchParams(window.location.search).get("page");
+    if (page === "user") return SERVER + "user";
+    return withQuery(SERVER);
+}
+
 async function checkServer() {
     const loading = document.getElementById("loading");
     const offline = document.getElementById("offline");
@@ -109,7 +117,7 @@ async function checkServer() {
             throw new Error("Health check failed");
         }
         // সার্ভার সচল হলে মূল সার্টিফিকেট পেজে যাবে
-        window.location.replace(withQuery(SERVER));
+        window.location.replace(desktopTarget());
     } catch (error) {
         console.error("SICIP server check failed:", error);
         if (GAS_URL.startsWith("https://script.google.com/")) {
